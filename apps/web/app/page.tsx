@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { Logo } from '../components/shell';
 import { useAuth } from '../components/auth-provider';
-import { api, apiUrl, safeReturnTo } from '../lib/api';
+import { ApiError, api, apiUrl, safeReturnTo } from '../lib/api';
 import { formatRange } from '../lib/money';
 import { PublicEvent } from '../lib/types';
 
@@ -37,7 +37,10 @@ function LoginScreen() {
   useEffect(() => {
     api<{ google: boolean; devLogin: boolean }>('/auth/config')
       .then(setConfig)
-      .catch(() => setConfig({ google: false, devLogin: process.env.NEXT_PUBLIC_AUTH_DEV_LOGIN === 'true' }));
+      .catch((err: unknown) => {
+        setConfig({ google: false, devLogin: process.env.NEXT_PUBLIC_AUTH_DEV_LOGIN === 'true' });
+        if (err instanceof ApiError) setError(err.message);
+      });
   }, []);
 
   useEffect(() => {

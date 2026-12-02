@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { ReceiptView } from '../../../../components/receipt';
 import { useEvent } from '../../../../components/event-context';
 import { api } from '../../../../lib/api';
-import { formatArs, formatDate, isStaff, parseArsToCents } from '../../../../lib/money';
+import { formatArs, formatArsInput, formatDate, isStaff, parseArsToCents } from '../../../../lib/money';
 import { Expense, Registration } from '../../../../lib/types';
 
 export default function GastosPage() {
@@ -85,7 +85,7 @@ export default function GastosPage() {
   function startEdit(expense: Expense) {
     setEditing(expense);
     setDescription(expense.description);
-    setAmount((expense.amountCents / 100).toLocaleString('es-AR', { minimumFractionDigits: 2 }));
+    setAmount(formatArsInput(expense.amountCents));
     setPurchaseItemId(expense.purchaseItem?.id ?? '');
     setRegistrationId(expense.registration.id);
   }

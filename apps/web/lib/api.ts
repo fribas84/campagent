@@ -9,9 +9,12 @@ export class ApiError extends Error {
 
 export const TOKEN_KEY = 'campagent.token';
 
+export function apiOrigin(): string {
+  return (process.env.NEXT_PUBLIC_API_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+}
+
 export function apiUrl(path: string): string {
-  const base = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001';
-  return `${base}${path}`;
+  return `${apiOrigin()}${path}`;
 }
 
 export function getToken(): string | null {
@@ -41,7 +44,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  const res = await fetch(apiUrl(path), { ...init, headers, cache: 'no-store' });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), { ...init, headers, cache: 'no-store' });
+  } catch {
+    throw new ApiError(apiDownMessage(), 0);
+  }
   const text = await res.text();
   let data: { message?: string | string[] } | null = null;
   if (text) {
@@ -66,11 +74,20 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
+export function apiDownMessage(): string {
+  return `No hay conexión con la API (${apiOrigin()}). La página cargó, pero Nest no está escuchando. En la terminal de pnpm dev tiene que aparecer "[campagent api] escuchando". Si no está: docker compose ps, y un .env en la raíz (cp .env.example .env).`;
+}
+
 export async function apiBlob(path: string): Promise<Blob> {
   const headers = new Headers();
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
-  const res = await fetch(apiUrl(path), { headers });
+  let res: Response;
+  try {
+    res = await fetch(apiUrl(path), { headers });
+  } catch {
+    throw new ApiError(apiDownMessage(), 0);
+  }
   if (!res.ok) throw new ApiError('No se pudo abrir el comprobante', res.status);
   return res.blob();
 }

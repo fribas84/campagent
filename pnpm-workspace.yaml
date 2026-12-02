@@ -1,2 +1,10 @@
 packages:
   - "apps/*"
+
+# pnpm 10 no corre postinstall de dependencias si no están acá.
+# Sin prisma generate, Nest no compila y el login da connection refused.
+onlyBuiltDependencies:
+  - "@nestjs/core"
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma

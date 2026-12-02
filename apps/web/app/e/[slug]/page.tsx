@@ -11,7 +11,6 @@ export default function EventHomePage() {
   if (!event) return null;
   const staff = isStaff(event.viewer.role);
   const base = event.baseCosts.reduce((sum, cost) => sum + cost.amountCents, 0);
-  const link = typeof window !== 'undefined' ? `${window.location.origin}/e/${event.slug}/registro` : `/e/${event.slug}/registro`;
 
   return (
     <div className="stack">
@@ -72,6 +71,7 @@ export default function EventHomePage() {
             className="btn secondary"
             type="button"
             onClick={async () => {
+              const link = `${window.location.origin}/e/${event.slug}/registro`;
               await navigator.clipboard.writeText(link);
               setCopied(true);
             }}

@@ -1,7 +1,26 @@
 import { Role } from './types';
 
+function arsParts(cents: number): { sign: string; grouped: string; frac: string } {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(Math.trunc(cents));
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, '0');
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return { sign, grouped, frac };
+}
+
+/**
+ * Formato fijo es-AR, sin Intl. Node y el browser no arman igual el peso
+ * (espacio de no separación, "ARS" vs "$") y eso rompe la hidratación.
+ */
 export function formatArs(cents: number): string {
-  return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(cents / 100);
+  const { sign, grouped, frac } = arsParts(cents);
+  return `${sign}$ ${grouped},${frac}`;
+}
+
+export function formatArsInput(cents: number): string {
+  const { sign, grouped, frac } = arsParts(cents);
+  return `${sign}${grouped},${frac}`;
 }
 
 /** Acepta 45000, 45.000 y 45.000,50. Devuelve centavos. */
@@ -22,13 +41,13 @@ export function parseArsToCents(input: string): number | null {
   return cents;
 }
 
+const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
 export function formatDate(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split('-').map(Number);
-  return new Date(year, (month ?? 1) - 1, day ?? 1).toLocaleDateString('es-AR', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  const [year, month, day] = iso.slice(0, 10).split('-');
+  const monthIndex = Number(month) - 1;
+  const monthName = MONTHS[monthIndex] ?? month;
+  return `${Number(day)} ${monthName} ${year}`;
 }
 
 export function formatRange(startsOn: string, endsOn: string): string {

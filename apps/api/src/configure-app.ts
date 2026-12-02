@@ -14,10 +14,17 @@ function flattenErrors(errors: ValidationError[]): string[] {
 
 export function configureApp(app: INestApplication): void {
   const config = app.get(ConfigService);
-  app.enableCors({
-    origin: (config.get<string>('WEB_ORIGIN') ?? 'http://localhost:3000').split(','),
-    credentials: true,
-  });
+  const configured = (config.get<string>('WEB_ORIGIN') ?? 'http://localhost:3000')
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+  // En dev la página puede abrirse como localhost o 127.0.0.1, y la API como
+  // 127.0.0.1. Si el origen no coincide, el browser muestra un fetch fallido
+  // que parece "API caída".
+  const devOrigins =
+    process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+  const origin = [...new Set([...configured, ...devOrigins])];
+  app.enableCors({ origin, credentials: true });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,

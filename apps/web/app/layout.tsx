@@ -23,8 +23,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es-AR" className={`${display.variable} ${sans.variable}`}>
-      <body style={{ fontFamily: 'var(--font-sans), sans-serif' }}>
+    <html lang="es-AR" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <body style={{ fontFamily: 'var(--font-sans), sans-serif' }} suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

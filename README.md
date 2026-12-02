@@ -62,6 +62,22 @@ El evento de ejemplo es `campamento-verano-2026`.
 pnpm test    # liquidación, permisos y un flujo HTTP contra campagent_test
 ```
 
+`pnpm dev` levanta las dos cosas: Nest en el puerto 3001 y Next en el 3000. En la terminal tiene que aparecer `[campagent api] escuchando en http://127.0.0.1:3001`. Si solo ves a Next, el login va a fallar.
+
+## Si el login dice connection refused
+
+La web puede estar bien y la API no. El browser pega a `NEXT_PUBLIC_API_URL` (por defecto `http://127.0.0.1:3001`).
+
+1. **No hay `.env` en la raíz.** `cp .env.example .env`. Nest lo lee aunque el proceso arranque desde `apps/api`. Sin `JWT_SECRET` o `DATABASE_URL` el proceso sale antes de abrir el puerto y la terminal dice qué falta.
+2. **Postgres todavía no acepta conexiones.** `docker compose up -d` vuelve enseguida. `pnpm db:setup` espera el puerto y, si no aparece, lo dice. Si migrate falló, repetilo cuando `docker compose ps` marque healthy.
+3. **Prisma no se generó.** pnpm 10 a veces no corre postinstall. `pnpm dev` corre `prisma generate` antes de Nest. Si igual ves `did not initialize yet`: `pnpm --filter @campagent/api exec prisma generate`.
+4. **El puerto 3001 está ocupado.** La API loguea `EADDRINUSE`. Cerrá el otro proceso o cambiá `API_PORT` y `NEXT_PUBLIC_API_URL` juntos. Si cambiaste el puerto, reiniciá `pnpm dev` para que Next tome la variable.
+5. **macOS y `localhost`.** Si `curl http://127.0.0.1:3001/health` responde y el browser no, dejá `NEXT_PUBLIC_API_URL=http://127.0.0.1:3001`. `localhost` a veces es `::1` y nada escucha ahí.
+6. **Login de desarrollo deshabilitado.** Tiene que ser `AUTH_DEV_LOGIN=true` y `NODE_ENV` distinto de `production`. Con `NODE_ENV=production` el endpoint responde 403 aunque el flag esté en true.
+7. **Extensiones del browser (Grammarly, LastPass).** Tocan `<html>` y `<body>` y Next avisa un hydration mismatch. El layout ya tiene `suppressHydrationWarning` en los dos. Si el aviso nombra otro nodo, no es eso.
+
+La pantalla de login, si no llega a la API, muestra el mismo aviso en vez de un `Failed to fetch` pelado.
+
 ## Variables
 
 Están en `.env.example`. La API y Prisma leen el `.env` de la raíz. Next también, vía `apps/web/next.config.mjs`.
