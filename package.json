@@ -1,0 +1,19 @@
+{
+  "name": "campagent",
+  "private": true,
+  "packageManager": "pnpm@10.33.4",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "pnpm -r build",
+    "test": "pnpm --filter @campagent/api test",
+    "db:deploy": "pnpm --filter @campagent/api db:deploy",
+    "db:seed": "pnpm --filter @campagent/api seed",
+    "db:setup": "node scripts/wait-for-db.mjs && pnpm db:deploy && pnpm db:seed"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@nestjs/core", "@prisma/client", "@prisma/engines", "prisma"]
+  }
+}

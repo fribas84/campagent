@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  imageUrl  String?
+  googleSub String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedEvents     Event[]           @relation("EventOwner")
+  memberships     EventMembership[]
+  registrations   Registration[]
+  expensesCreated Expense[]         @relation("ExpenseCreator")
+  baseCostsPaid   BaseCost[]
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  slug        String      @unique
+  name        String
+  description String      @default("")
+  placeName   String
+  address     String
+  mapUrl      String?
+  latitude    Float?
+  longitude   Float?
+  startsOn    DateTime    @db.Date
+  endsOn      DateTime    @db.Date
+  status      EventStatus @default(OPEN)
+  ownerId     String
+  owner       User        @relation("EventOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  memberships   EventMembership[]
+  baseCosts     BaseCost[]
+  purchaseItems PurchaseItem[]
+  activities    Activity[]
+  registrations Registration[]
+  expenses      Expense[]
+
+  @@index([ownerId])
+}
+
+enum EventStatus {
+  OPEN
+  CLOSED
+}
+
+/// Dueño y admins. El dueño es una fila OWNER, distinta de ADMIN.
+/// Solo el dueño crea o borra filas ADMIN. El email es la invitación;
+/// userId se completa cuando esa persona entra (Google o login dev).
+model EventMembership {
+  id        String    @id @default(cuid())
+  eventId   String
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email     String
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  role      EventRole
+  createdAt DateTime  @default(now())
+
+  @@unique([eventId, email])
+  @@index([userId])
+}
+
+enum EventRole {
+  OWNER
+  ADMIN
+}
+
+model BaseCost {
+  id           String  @id @default(cuid())
+  eventId      String
+  event        Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  label        String
+  amountCents  Int
+  paidByUserId String?
+  paidBy       User?   @relation(fields: [paidByUserId], references: [id], onDelete: SetNull)
+  sortOrder    Int     @default(0)
+
+  @@index([eventId])
+}
+
+model PurchaseItem {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  notes       String   @default("")
+  sortOrder   Int      @default(0)
+  commitments PurchaseCommitment[]
+  expenses    Expense[]
+
+  @@index([eventId])
+}
+
+model Activity {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  description String   @default("")
+  sortOrder   Int      @default(0)
+  commitments ActivityCommitment[]
+
+  @@index([eventId])
+}
+
+model Registration {
+  id         String             @id @default(cuid())
+  eventId    String
+  event      Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User               @relation(fields: [userId], references: [id])
+  parentName String
+  email      String
+  bankAlias  String?
+  status     RegistrationStatus @default(ACTIVE)
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  children            Child[]
+  purchaseCommitments PurchaseCommitment[]
+  activityCommitments ActivityCommitment[]
+  expenses            Expense[]
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+}
+
+enum RegistrationStatus {
+  ACTIVE
+  DROPPED
+}
+
+model Child {
+  id             String       @id @default(cuid())
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  name           String
+  sortOrder      Int          @default(0)
+
+  @@index([registrationId])
+}
+
+model PurchaseCommitment {
+  id             String       @id @default(cuid())
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  purchaseItemId String
+  purchaseItem   PurchaseItem @relation(fields: [purchaseItemId], references: [id], onDelete: Cascade)
+
+  @@unique([registrationId, purchaseItemId])
+}
+
+model ActivityCommitment {
+  id             String       @id @default(cuid())
+  registrationId String
+  registration   Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  activityId     String
+  activity       Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([registrationId, activityId])
+}
+
+model Expense {
+  id             String        @id @default(cuid())
+  eventId        String
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  registrationId String
+  registration   Registration  @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  purchaseItemId String?
+  purchaseItem   PurchaseItem? @relation(fields: [purchaseItemId], references: [id], onDelete: SetNull)
+  description    String
+  amountCents    Int
+  receiptKey     String?       @unique
+  createdById    String
+  createdBy      User          @relation("ExpenseCreator", fields: [createdById], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([eventId])
+  @@index([registrationId])
+}
